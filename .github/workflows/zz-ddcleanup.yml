@@ -1,10 +1,10 @@
-name: ZZ DD Lookup (temporary)
+name: ZZ DD Cleanup (temporary)
 on:
   push:
     paths:
     - .github/workflows/zz-ddcleanup.yml
 jobs:
-  lookup:
+  cleanup:
     permissions:
       id-token: write
     runs-on: ubuntu-latest
@@ -19,11 +19,14 @@ jobs:
         token: defectdojo-github-action
         app: defectdojo-hz
         anonymous-telemetry: 0
-    - name: Lookup test product
+    - name: Delete test product 164
       env:
         CERT: ${{ steps.auth.outputs.certificate-file }}
         TK: ${{ steps.auth.outputs.key-file }}
         TOKEN: ${{ secrets.DEFECTDOJO_ADMIN_TOKEN }}
         API: https://defectdojo-hz.teleport.qlub.cloud/api/v2
       run: |
-        curl -s --cert "$CERT" --key "$TK" -H "Authorization: Token $TOKEN" "$API/products/?name=secureflow-verstest" | jq -c '{count, results:[.results[]|{id,name,prod_type}]}'
+        code=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE --cert "$CERT" --key "$TK" -H "Authorization: Token $TOKEN" "$API/products/164/")
+        echo "DELETE /products/164/ -> $code"
+        code2=$(curl -s -o /dev/null -w '%{http_code}' --cert "$CERT" --key "$TK" -H "Authorization: Token $TOKEN" "$API/products/164/")
+        echo "GET /products/164/ -> $code2"
