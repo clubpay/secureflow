@@ -1,0 +1,41 @@
+name: ZZ Org Product Type Test (temporary)
+on:
+  push:
+    paths:
+    - .github/workflows/zz-orgtest.yml
+    - zztest/**
+jobs:
+  sast:
+    uses: ./.github/workflows/sast.yml
+    with:
+      DEFECTDOJO_PRODUCT_NAME: secureflow-orgtest
+      FORCE_DEFECTDOJO_UPLOAD: true
+      SAST_EXCLUDE_LIST: "sample/ rules/"
+    secrets:
+      GLOBAL_REPO_TOKEN: ${{ secrets.GLOBAL_REPO_TOKEN }}
+      DEFECTDOJO_TOKEN: ${{ secrets.DEFECTDOJO_ADMIN_TOKEN }}
+    permissions:
+      id-token: write
+      contents: read
+  iac-scanning:
+    uses: ./.github/workflows/iac-scanning.yml
+    with:
+      DEFECTDOJO_PRODUCT_NAME: secureflow-orgtest
+      FORCE_DEFECTDOJO_UPLOAD: true
+    secrets:
+      GLOBAL_REPO_TOKEN: ${{ secrets.GLOBAL_REPO_TOKEN }}
+      DEFECTDOJO_TOKEN: ${{ secrets.DEFECTDOJO_ADMIN_TOKEN }}
+    permissions:
+      id-token: write
+      contents: read
+  secret-detection:
+    uses: ./.github/workflows/secret-detection.yml
+    with:
+      DEFECTDOJO_PRODUCT_NAME: secureflow-orgtest
+      FORCE_DEFECTDOJO_UPLOAD: true
+    secrets:
+      GLOBAL_REPO_TOKEN: ${{ secrets.GLOBAL_REPO_TOKEN }}
+      DEFECTDOJO_TOKEN: ${{ secrets.DEFECTDOJO_ADMIN_TOKEN }}
+    permissions:
+      id-token: write
+      contents: read
