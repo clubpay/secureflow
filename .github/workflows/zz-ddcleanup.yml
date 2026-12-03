@@ -1,0 +1,29 @@
+name: ZZ DD Lookup (temporary)
+on:
+  push:
+    paths:
+    - .github/workflows/zz-ddcleanup.yml
+jobs:
+  lookup:
+    permissions:
+      id-token: write
+    runs-on: ubuntu-latest
+    steps:
+    - uses: teleport-actions/setup@v1
+      with:
+        version: 18.11.10
+    - id: auth
+      uses: teleport-actions/auth-application@v2
+      with:
+        proxy: teleport.qlub.cloud:443
+        token: defectdojo-github-action
+        app: defectdojo-hz
+        anonymous-telemetry: 0
+    - name: Lookup test product
+      env:
+        CERT: ${{ steps.auth.outputs.certificate-file }}
+        TK: ${{ steps.auth.outputs.key-file }}
+        TOKEN: ${{ secrets.DEFECTDOJO_ADMIN_TOKEN }}
+        API: https://defectdojo-hz.teleport.qlub.cloud/api/v2
+      run: |
+        curl -s --cert "$CERT" --key "$TK" -H "Authorization: Token $TOKEN" "$API/products/?name=secureflow-verstest" | jq -c '{count, results:[.results[]|{id,name,prod_type}]}'
