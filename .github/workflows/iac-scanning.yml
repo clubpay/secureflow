@@ -122,7 +122,7 @@ jobs:
     # Step 3: run the scan
     - name: Run KICS Scan
       run: | # Set the working directory to /path to avoid adding any prefix to file paths in Defectdojo. --user command is to ensure the created file's access is not limited to the root user. --exclude-paths needs the absolute /path/ prefix (a relative glob is silently ignored). --ignore-on-exit results: findings never fail the job, a KICS error does (a partial report would close live findings)
-        docker run --user $(id -u):$(id -g) -t -v "${PWD}":/path -w /path checkmarx/kics:v2.1.20 scan -p /path --exclude-paths "/path/**/test/**,/path/**/tests/**,/path/**/__tests__/**,/path/**/__mocks__/**,/path/**/mocks/**,/path/**/fixtures/**,/path/**/testdata/**,/path/**/e2e/**,/path/**/cypress/**" --exclude-severities info,low --disable-secrets --ignore-on-exit results --report-formats json -o . --output-name kics-report -t Ansible,AzureResourceManager,Buildah,CloudFormation,DockerCompose,Dockerfile,GRPC,GoogleDeploymentManager,Kubernetes,Terraform
+        docker run --user $(id -u):$(id -g) -t -v "${PWD}":/path -w /path checkmarx/kics:v2.2.2 scan -p /path --exclude-paths "/path/**/test/**,/path/**/tests/**,/path/**/__tests__/**,/path/**/__mocks__/**,/path/**/mocks/**,/path/**/fixtures/**,/path/**/testdata/**,/path/**/e2e/**,/path/**/cypress/**" --exclude-severities info,low --disable-secrets --ignore-on-exit results --report-formats json -o . --output-name kics-report -t Ansible,AzureResourceManager,Buildah,CloudFormation,DockerCompose,Dockerfile,GRPC,GoogleDeploymentManager,Kubernetes,Terraform
     # Only the default branch's state goes to DefectDojo: an import closes every
     # finding of the product that is absent from it (close_old_findings, product
     # scope), so feature-branch and PR scans used to close live findings and
@@ -149,7 +149,7 @@ jobs:
       if: steps.gate.outputs.upload == 'true'
       uses: teleport-actions/setup@v1
       with:
-        version: 18.1.0
+        version: 18.11.10
     
     # Step 5: Fetching Credentials
     - name: Fetch Credentials Using Machine ID

@@ -16,7 +16,7 @@ jobs:
     - name: Fetch Teleport Binaries
       uses: teleport-actions/setup@v1
       with:
-        version: 18.1.0
+        version: 18.11.10
     
     # Step 2: Fetching Credentials
     - name: Fetch Credentials Using Machine ID

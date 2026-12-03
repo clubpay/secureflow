@@ -54,8 +54,8 @@ jobs:
           grep " ${file}\$" "${tool}_checksums.txt" | sha256sum -c -
           tar -xzf "$file" -C "$RUNNER_TEMP/bin" "$tool"
         }
-        fetch syft 1.54.0
-        fetch grype 0.119.0
+        fetch syft 1.57.2
+        fetch grype 0.122.1
         echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
     # Step 3: Generate the SBOM from the project, without test, mock and
@@ -103,7 +103,7 @@ jobs:
       if: steps.gate.outputs.upload == 'true'
       uses: teleport-actions/setup@v1
       with:
-        version: 18.1.0
+        version: 18.11.10
 
     # Step 6: Authenticate with DefectDojo through Teleport
     - name: Fetch Credentials Using Machine ID
