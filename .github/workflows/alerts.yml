@@ -38,14 +38,14 @@ jobs:
         critical=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
                         --key ${{ steps.auth.outputs.key-file }} \
                         -s -X "GET" \
-                        "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=Critical&test__engagement__product__prod_type=2&limit=1" \
+                        "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=Critical&limit=1" \
                         -H "accept: application/json" \
                         -H "Authorization: Token ${{ secrets.DEFECTDOJO_TOKEN }}" | jq '.count')
 
         high=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
                         --key ${{ steps.auth.outputs.key-file }} \
                         -s -X "GET" \
-                        "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=High&test__engagement__product__prod_type=2&limit=1" \
+                        "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=High&limit=1" \
                         -H "accept: application/json" \
                         -H "Authorization: Token ${{ secrets.DEFECTDOJO_TOKEN }}" | jq '.count')
 
@@ -56,7 +56,7 @@ jobs:
         per_product_summary=""
 
         # every Clubpay product (paginated), one name per line — names may contain spaces
-        url="https://defectdojo-hz.teleport.qlub.cloud/api/v2/products/?limit=100&prod_type=2"
+        url="https://defectdojo-hz.teleport.qlub.cloud/api/v2/products/?limit=100"
         : > products.txt
         while [ -n "$url" ] && [ "$url" != "null" ]; do
           page=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
