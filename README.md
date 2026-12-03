@@ -136,6 +136,7 @@ jobs:
 - **Only the default branch is reported to DefectDojo.** Other branches and pull requests still run every scan; their reports are in the workflow run's artifacts.
 - **Test code is not scanned:** `test/`, `tests/`, `__tests__/`, `__mocks__/`, `mocks/`, `fixtures/`, `testdata/`, `spec/`, `e2e/`, `cypress/`, `*_test.go`, `*.spec.*`, `*.test.*`, `test_*.py` and similar. If your repository has its own `.semgrepignore` (SAST) or `.gitleaks.toml` (Secret Detection), it is still used, and these defaults are added on top.
 - **Secrets are reported only by Secret Detection**, not by SAST.
+- **Findings go to the product type of the repository's GitHub organization**, derived from the owner (lowercased, then first letter capitalised): `clubpay/customer-web-app` -> `Clubpay`, `clubpay-pos-worker/chef` -> `Clubpay-pos-worker`, `qlubapps/...` -> `Qlubapps`, `qlub-dev/...` -> `Qlub-dev`. The product name still defaults to the repository name (`DEFECTDOJO_PRODUCT_NAME`).
 
 ## Skipping Files or Lines from Scanning
 

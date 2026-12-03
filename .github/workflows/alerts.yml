@@ -16,7 +16,7 @@ jobs:
     - name: Fetch Teleport Binaries
       uses: teleport-actions/setup@v1
       with:
-        version: 18.1.0
+        version: 18.11.10
     
     # Step 2: Fetching Credentials
     - name: Fetch Credentials Using Machine ID
@@ -34,37 +34,43 @@ jobs:
       run: |
         sudo apt-get update && sudo apt-get install -y jq curl
 
-        echo "Fetching global findings counts..."
-        critical=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
+        echo "Fetching global findings counts (SecureFlow product types 2,5,6,7)..."
+        critical=0
+        high=0
+        for pt in 2 5 6 7; do
+          c=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
                         --key ${{ steps.auth.outputs.key-file }} \
                         -s -X "GET" \
-                        "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=Critical&test__engagement__product__prod_type=2&limit=1" \
+                        "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=Critical&limit=1&test__engagement__product__prod_type=${pt}" \
                         -H "accept: application/json" \
                         -H "Authorization: Token ${{ secrets.DEFECTDOJO_TOKEN }}" | jq '.count')
-
-        high=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
+          h=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
                         --key ${{ steps.auth.outputs.key-file }} \
                         -s -X "GET" \
-                        "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=High&test__engagement__product__prod_type=2&limit=1" \
+                        "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=High&limit=1&test__engagement__product__prod_type=${pt}" \
                         -H "accept: application/json" \
                         -H "Authorization: Token ${{ secrets.DEFECTDOJO_TOKEN }}" | jq '.count')
-
+          critical=$((critical + ${c:-0}))
+          high=$((high + ${h:-0}))
+        done
         echo "critical=$critical" >> $GITHUB_OUTPUT
         echo "high=$high" >> $GITHUB_OUTPUT
 
         echo "Fetching per-product findings..."
         per_product_summary=""
 
-        # every Clubpay product (paginated), one name per line — names may contain spaces
-        url="https://defectdojo-hz.teleport.qlub.cloud/api/v2/products/?limit=100&prod_type=2"
+        # every SecureFlow product (product types 2,5,6,7), filtered server-side; names may contain spaces
         : > products.txt
-        while [ -n "$url" ] && [ "$url" != "null" ]; do
-          page=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
-                      --key ${{ steps.auth.outputs.key-file }} \
-                      -s "$url" -H "accept: application/json" \
-                      -H "Authorization: Token ${{ secrets.DEFECTDOJO_TOKEN }}")
-          echo "$page" | jq -r '.results[].name' >> products.txt
-          url=$(echo "$page" | jq -r '.next')
+        for pt in 2 5 6 7; do
+          url="https://defectdojo-hz.teleport.qlub.cloud/api/v2/products/?limit=100&prod_type=${pt}"
+          while [ -n "$url" ] && [ "$url" != "null" ]; do
+            page=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
+                        --key ${{ steps.auth.outputs.key-file }} \
+                        -s "$url" -H "accept: application/json" \
+                        -H "Authorization: Token ${{ secrets.DEFECTDOJO_TOKEN }}")
+            echo "$page" | jq -r '.results[].name' >> products.txt
+            url=$(echo "$page" | jq -r '.next')
+          done
         done
 
         while IFS= read -r name; do

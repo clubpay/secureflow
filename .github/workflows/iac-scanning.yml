@@ -122,7 +122,7 @@ jobs:
     # Step 3: run the scan
     - name: Run KICS Scan
       run: | # Set the working directory to /path to avoid adding any prefix to file paths in Defectdojo. --user command is to ensure the created file's access is not limited to the root user. --exclude-paths needs the absolute /path/ prefix (a relative glob is silently ignored). --ignore-on-exit results: findings never fail the job, a KICS error does (a partial report would close live findings)
-        docker run --user $(id -u):$(id -g) -t -v "${PWD}":/path -w /path checkmarx/kics:v2.1.20 scan -p /path --exclude-paths "/path/**/test/**,/path/**/tests/**,/path/**/__tests__/**,/path/**/__mocks__/**,/path/**/mocks/**,/path/**/fixtures/**,/path/**/testdata/**,/path/**/e2e/**,/path/**/cypress/**" --exclude-severities info,low --disable-secrets --ignore-on-exit results --report-formats json -o . --output-name kics-report -t Ansible,AzureResourceManager,Buildah,CloudFormation,DockerCompose,Dockerfile,GRPC,GoogleDeploymentManager,Kubernetes,Terraform
+        docker run --user $(id -u):$(id -g) -t -v "${PWD}":/path -w /path checkmarx/kics:v2.2.2 scan -p /path --exclude-paths "/path/**/test/**,/path/**/tests/**,/path/**/__tests__/**,/path/**/__mocks__/**,/path/**/mocks/**,/path/**/fixtures/**,/path/**/testdata/**,/path/**/e2e/**,/path/**/cypress/**" --exclude-severities info,low --disable-secrets --ignore-on-exit results --report-formats json -o . --output-name kics-report -t Ansible,AzureResourceManager,Buildah,CloudFormation,DockerCompose,Dockerfile,GRPC,GoogleDeploymentManager,Kubernetes,Terraform
     # Only the default branch's state goes to DefectDojo: an import closes every
     # finding of the product that is absent from it (close_old_findings, product
     # scope), so feature-branch and PR scans used to close live findings and
@@ -149,7 +149,7 @@ jobs:
       if: steps.gate.outputs.upload == 'true'
       uses: teleport-actions/setup@v1
       with:
-        version: 18.1.0
+        version: 18.11.10
     
     # Step 5: Fetching Credentials
     - name: Fetch Credentials Using Machine ID
@@ -170,7 +170,13 @@ jobs:
       run: |
         TODAY=$(date +%Y-%m-%d)
         product_name="${DD_PRODUCT_NAME:-$(echo "${GITHUB_REPOSITORY}" | cut -d'/' -f2)}"
-        curl --fail-with-body --cert ${{ steps.auth.outputs.certificate-file }} --key ${{ steps.auth.outputs.key-file }} -X "POST" "https://defectdojo-hz.teleport.qlub.cloud/api/v2/import-scan/" -H "accept: application/json" -H "Authorization: Token ${{ secrets.DEFECTDOJO_TOKEN }}" -H "Content-Type: multipart/form-data" -F file=@kics-report.json -F "product_type_name=Clubpay" -F "active=true" -F "verified=true" -F "close_old_findings=true" -F "engagement_name=${GITHUB_RUN_ID}(IaC-Scanning)" -F "build_id=${GITHUB_RUN_ID}" -F "minimum_severity=Info" -F "close_old_findings_product_scope=true" -F "scan_date=$TODAY" -F "engagement_end_date=$TODAY" -F "commit_hash=${GITHUB_SHA}" -F "product_name=${product_name}" -F "auto_create_context=true" -F "scan_type=KICS Scan" -F "branch_tag=${GITHUB_REF_NAME}" -F "source_code_management_uri=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+        # DefectDojo product type follows the repo's GitHub org, normalised so the casing is
+        # canonical: lowercase the whole owner, then uppercase its first character
+        # (clubpay-pos-worker -> Clubpay-pos-worker). Portable to bash 3+ (self-hosted runners).
+        org_lc=$(printf '%s' "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+        product_type="$(printf '%s' "${org_lc:0:1}" | tr '[:lower:]' '[:upper:]')${org_lc:1}"
+        [ -n "$product_type" ] || { echo "::error::cannot derive a DefectDojo product type from owner '${GITHUB_REPOSITORY_OWNER}'"; exit 1; }
+        curl --fail-with-body --cert ${{ steps.auth.outputs.certificate-file }} --key ${{ steps.auth.outputs.key-file }} -X "POST" "https://defectdojo-hz.teleport.qlub.cloud/api/v2/import-scan/" -H "accept: application/json" -H "Authorization: Token ${{ secrets.DEFECTDOJO_TOKEN }}" -H "Content-Type: multipart/form-data" -F file=@kics-report.json --form-string "product_type_name=${product_type}" -F "active=true" -F "verified=true" -F "close_old_findings=true" -F "engagement_name=${GITHUB_RUN_ID}(IaC-Scanning)" -F "build_id=${GITHUB_RUN_ID}" -F "minimum_severity=Info" -F "close_old_findings_product_scope=true" -F "scan_date=$TODAY" -F "engagement_end_date=$TODAY" -F "commit_hash=${GITHUB_SHA}" --form-string "product_name=${product_name}" -F "auto_create_context=true" -F "scan_type=KICS Scan" --form-string "branch_tag=${GITHUB_REF_NAME}" -F "source_code_management_uri=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
     
     # Step 7: Upload the KICS report as an artifact
     - name: Upload KICS Report to Artifacts
