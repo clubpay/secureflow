@@ -1,18 +1,41 @@
-name: ZZ Tag Check (temporary)
+name: ZZ Org Product Type Test (temporary)
 on:
   push:
     paths:
     - .github/workflows/zz-orgtest.yml
+    - zztest/**
 jobs:
-  tags:
-    runs-on: ubuntu-latest
-    steps:
-    - name: KICS image tags
-      run: |
-        for t in v2.2.2 v2.2.1 v2.2.0 v2.1.20 latest; do
-          if docker manifest inspect checkmarx/kics:$t >/dev/null 2>&1; then echo "KICS $t = OK"; else echo "KICS $t = MISSING"; fi
-        done
-    - name: semgrep/gitleaks tags
-      run: |
-        docker manifest inspect semgrep/semgrep:1.188.0 >/dev/null 2>&1 && echo "semgrep 1.188.0 OK" || echo "semgrep 1.188.0 MISSING"
-        docker manifest inspect zricethezav/gitleaks:v8.30.1 >/dev/null 2>&1 && echo "gitleaks v8.30.1 OK" || echo "gitleaks MISSING"
+  sast:
+    uses: ./.github/workflows/sast.yml
+    with:
+      DEFECTDOJO_PRODUCT_NAME: secureflow-verstest
+      FORCE_DEFECTDOJO_UPLOAD: true
+      SAST_EXCLUDE_LIST: "sample/ rules/"
+    secrets:
+      GLOBAL_REPO_TOKEN: ${{ secrets.GLOBAL_REPO_TOKEN }}
+      DEFECTDOJO_TOKEN: ${{ secrets.DEFECTDOJO_ADMIN_TOKEN }}
+    permissions:
+      id-token: write
+      contents: read
+  iac-scanning:
+    uses: ./.github/workflows/iac-scanning.yml
+    with:
+      DEFECTDOJO_PRODUCT_NAME: secureflow-verstest
+      FORCE_DEFECTDOJO_UPLOAD: true
+    secrets:
+      GLOBAL_REPO_TOKEN: ${{ secrets.GLOBAL_REPO_TOKEN }}
+      DEFECTDOJO_TOKEN: ${{ secrets.DEFECTDOJO_ADMIN_TOKEN }}
+    permissions:
+      id-token: write
+      contents: read
+  secret-detection:
+    uses: ./.github/workflows/secret-detection.yml
+    with:
+      DEFECTDOJO_PRODUCT_NAME: secureflow-verstest
+      FORCE_DEFECTDOJO_UPLOAD: true
+    secrets:
+      GLOBAL_REPO_TOKEN: ${{ secrets.GLOBAL_REPO_TOKEN }}
+      DEFECTDOJO_TOKEN: ${{ secrets.DEFECTDOJO_ADMIN_TOKEN }}
+    permissions:
+      id-token: write
+      contents: read
