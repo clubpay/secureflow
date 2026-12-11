@@ -211,7 +211,7 @@ jobs:
     - name: Run Semgrep Scan
       run: |
         EXIT_CODE=0
-        docker run --rm -v "${PWD}:/src" -v "$RUNNER_TEMP/secureflow-rules:/secureflow-rules:ro" semgrep/semgrep:1.188.0 semgrep ci $EXCLUDED_RULES --metrics=off --exclude=*.yml --exclude=*.yaml --exclude=*.json --exclude=*docker* --exclude=*Docker* --config=p/mobsfscan --config=p/nodejsscan --config=p/owasp-top-ten --config=p/cwe-top-25 --config=p/security-audit --config=p/default --config=p/mcp --config=p/ai-best-practices --config=/secureflow-rules/additional-rules.yml --gitlab-sast-output=semgrep-report-raw.json --json-output=semgrep-metadata.json || EXIT_CODE=$?
+        docker run --rm -v "${PWD}:/src" -v "$RUNNER_TEMP/secureflow-rules:/secureflow-rules:ro" semgrep/semgrep:1.189.0 semgrep ci $EXCLUDED_RULES --metrics=off --exclude=*.yml --exclude=*.yaml --exclude=*.json --exclude=*docker* --exclude=*Docker* --config=p/mobsfscan --config=p/nodejsscan --config=p/owasp-top-ten --config=p/cwe-top-25 --config=p/security-audit --config=p/default --config=p/mcp --config=p/ai-best-practices --config=/secureflow-rules/additional-rules.yml --gitlab-sast-output=semgrep-report-raw.json --json-output=semgrep-metadata.json || EXIT_CODE=$?
         if [ "$EXIT_CODE" -ne 0 ] && [ "$EXIT_CODE" -ne 1 ]; then exit "$EXIT_CODE"; fi
 
     # Step 5: Filter the report, decided from each rule's own metadata (so new
