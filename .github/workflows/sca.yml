@@ -149,6 +149,6 @@ jobs:
     - name: Upload SBOM to Dependency-Track
       if: ${{ !cancelled() && steps.gate.outputs.upload == 'true' }}   # independent of the DefectDojo import
       env:
-        DT_API_KEY: ${{ secrets.DEP_TRACK_API_KEY }}
+        DT_KEY: ${{ secrets.DEP_TRACK_API_KEY }}
       run: |
-        curl -sS --fail-with-body -X POST http://dependency-track-api-server.dependency-track.svc.cluster.local:8080/api/v1/bom -H "X-Api-Key: ${DT_API_KEY}" -F "projectName=$(echo ${GITHUB_REPOSITORY} | cut -d'/' -f2)" -F "autoCreate=true" -F "bom=@sbom.json"
+        curl -sS --fail-with-body -X POST http://dependency-track-api-server.dependency-track.svc.cluster.local:8080/api/v1/bom -H "X-Api-Key: ${DT_KEY}" -F "projectName=$(echo ${GITHUB_REPOSITORY} | cut -d'/' -f2)" -F "autoCreate=true" -F "bom=@sbom.json"
