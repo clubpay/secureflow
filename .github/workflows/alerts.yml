@@ -31,6 +31,8 @@ jobs:
     # Step 3: Get Defectdojo Summary
     - name: Get Findings Statistics from Defectdojo
       id: get_findings
+      env:
+        DD_TOKEN: ${{ secrets.DEFECTDOJO_TOKEN }}
       run: |
         sudo apt-get update && sudo apt-get install -y jq curl
 
@@ -43,13 +45,13 @@ jobs:
                         -s -X "GET" \
                         "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=Critical&limit=1&test__engagement__product__prod_type=${pt}" \
                         -H "accept: application/json" \
-                        -H "Authorization: Token ${{ secrets.DEFECTDOJO_TOKEN }}" | jq '.count')
+                        -H "Authorization: Token ${DD_TOKEN}" | jq '.count')
           h=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
                         --key ${{ steps.auth.outputs.key-file }} \
                         -s -X "GET" \
                         "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=High&limit=1&test__engagement__product__prod_type=${pt}" \
                         -H "accept: application/json" \
-                        -H "Authorization: Token ${{ secrets.DEFECTDOJO_TOKEN }}" | jq '.count')
+                        -H "Authorization: Token ${DD_TOKEN}" | jq '.count')
           critical=$((critical + ${c:-0}))
           high=$((high + ${h:-0}))
         done
@@ -67,7 +69,7 @@ jobs:
             page=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
                         --key ${{ steps.auth.outputs.key-file }} \
                         -s "$url" -H "accept: application/json" \
-                        -H "Authorization: Token ${{ secrets.DEFECTDOJO_TOKEN }}")
+                        -H "Authorization: Token ${DD_TOKEN}")
             echo "$page" | jq -r '.results[].name' >> products.txt
             url=$(echo "$page" | jq -r '.next')
           done
@@ -79,13 +81,13 @@ jobs:
                       --key ${{ steps.auth.outputs.key-file }} \
                       -s "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=Critical&limit=1&product_name=${enc}" \
                       -H "accept: application/json" \
-                      -H "Authorization: Token ${{ secrets.DEFECTDOJO_TOKEN }}" | jq '.count')
+                      -H "Authorization: Token ${DD_TOKEN}" | jq '.count')
 
           hi=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
                     --key ${{ steps.auth.outputs.key-file }} \
                     -s "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=High&limit=1&product_name=${enc}" \
                     -H "accept: application/json" \
-                    -H "Authorization: Token ${{ secrets.DEFECTDOJO_TOKEN }}" | jq '.count')
+                    -H "Authorization: Token ${DD_TOKEN}" | jq '.count')
           if [ "$crit" -gt 0 ] || [ "$hi" -gt 0 ]; then
             per_product_summary="${per_product_summary}\n• ${name}: ${crit}C, ${hi}H"
           fi
@@ -103,6 +105,7 @@ jobs:
         critical: ${{ steps.get_findings.outputs.critical }}
         high: ${{ steps.get_findings.outputs.high }}
         per_product: ${{ steps.get_findings.outputs.per_product_summary }}
+        SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
       run: |
         message="*:rocket-animated: Monthly Update on SecureFlow Scans:*
 
@@ -116,4 +119,4 @@ jobs:
         
         payload=$(jq -n --arg text "$message" '{text: $text}')
         echo $payload
-        curl -X POST -H "Content-type: application/json" --data "$payload" "${{ secrets.SLACK_WEBHOOK_URL }}"
+        curl -X POST -H "Content-type: application/json" --data "$payload" "${SLACK_WEBHOOK_URL}"

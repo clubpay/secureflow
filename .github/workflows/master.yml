@@ -13,19 +13,19 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.GH_TOKEN }}  # Using stored GitHub Actions secret
+      # Workflow inputs must not be interpolated into `run:`: a crafted value can break out of the
+      # quotes and run arbitrary commands with this job's token. Read it from the environment instead.
+      REPOSITORY_URL: ${{ inputs.repository_url }}
 
     steps:
-      - name: Authenticate GH CLI
-        run: echo "GH_TOKEN=${{ secrets.GH_TOKEN }}" >> $GITHUB_ENV
-
       - name: Trigger Infrastructure as Code Scanning
-        run: gh workflow run iac-scanning.yml --repo ${{ github.repository }} --field repository_url="${{ inputs.repository_url }}"
+        run: gh workflow run iac-scanning.yml --repo ${{ github.repository }} --field repository_url="$REPOSITORY_URL"
 
       - name: Trigger Static Application Security Testing
-        run: gh workflow run sast.yml --repo ${{ github.repository }} --field repository_url="${{ inputs.repository_url }}"
+        run: gh workflow run sast.yml --repo ${{ github.repository }} --field repository_url="$REPOSITORY_URL"
 
       - name: Trigger Software Composition Analysis
-        run: gh workflow run sca.yml --repo ${{ github.repository }} --field repository_url="${{ inputs.repository_url }}"
+        run: gh workflow run sca.yml --repo ${{ github.repository }} --field repository_url="$REPOSITORY_URL"
 
       - name: Trigger Secret Detection
-        run: gh workflow run secret-detection.yml --repo ${{ github.repository }} --field repository_url="${{ inputs.repository_url }}"
+        run: gh workflow run secret-detection.yml --repo ${{ github.repository }} --field repository_url="$REPOSITORY_URL"
