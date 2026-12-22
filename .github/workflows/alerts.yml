@@ -34,6 +34,10 @@ jobs:
       env:
         DD_TOKEN: ${{ secrets.DEFECTDOJO_TOKEN }}
       run: |
+        # Fail on errors, unset variables and pipe failures: an API failure must fail
+        # the alert, never be summed as zero findings in the monthly report.
+        set -euo pipefail
+
         sudo apt-get update && sudo apt-get install -y jq curl
 
         echo "Fetching global findings counts (SecureFlow product types 2,5,6,7)..."
@@ -42,13 +46,13 @@ jobs:
         for pt in 2 5 6 7; do
           c=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
                         --key ${{ steps.auth.outputs.key-file }} \
-                        -s -X "GET" \
+                        -sS --fail-with-body --retry 3 --retry-connrefused -X "GET" \
                         "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=Critical&limit=1&test__engagement__product__prod_type=${pt}" \
                         -H "accept: application/json" \
                         -H "Authorization: Token ${DD_TOKEN}" | jq '.count')
           h=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
                         --key ${{ steps.auth.outputs.key-file }} \
-                        -s -X "GET" \
+                        -sS --fail-with-body --retry 3 --retry-connrefused -X "GET" \
                         "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=High&limit=1&test__engagement__product__prod_type=${pt}" \
                         -H "accept: application/json" \
                         -H "Authorization: Token ${DD_TOKEN}" | jq '.count')
@@ -68,7 +72,7 @@ jobs:
           while [ -n "$url" ] && [ "$url" != "null" ]; do
             page=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
                         --key ${{ steps.auth.outputs.key-file }} \
-                        -s "$url" -H "accept: application/json" \
+                        -sS --fail-with-body --retry 3 --retry-connrefused "$url" -H "accept: application/json" \
                         -H "Authorization: Token ${DD_TOKEN}")
             echo "$page" | jq -r '.results[].name' >> products.txt
             url=$(echo "$page" | jq -r '.next')
@@ -79,16 +83,16 @@ jobs:
           enc=$(jq -rn --arg n "$name" '$n|@uri')
           crit=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
                       --key ${{ steps.auth.outputs.key-file }} \
-                      -s "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=Critical&limit=1&product_name=${enc}" \
+                      -sS --fail-with-body --retry 3 --retry-connrefused "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=Critical&limit=1&product_name=${enc}" \
                       -H "accept: application/json" \
                       -H "Authorization: Token ${DD_TOKEN}" | jq '.count')
 
           hi=$(curl --cert ${{ steps.auth.outputs.certificate-file }} \
                     --key ${{ steps.auth.outputs.key-file }} \
-                    -s "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=High&limit=1&product_name=${enc}" \
+                    -sS --fail-with-body --retry 3 --retry-connrefused "https://defectdojo-hz.teleport.qlub.cloud/api/v2/findings/?active=true&verified=true&severity=High&limit=1&product_name=${enc}" \
                     -H "accept: application/json" \
                     -H "Authorization: Token ${DD_TOKEN}" | jq '.count')
-          if [ "$crit" -gt 0 ] || [ "$hi" -gt 0 ]; then
+          if [ "${crit:-0}" -gt 0 ] || [ "${hi:-0}" -gt 0 ]; then
             per_product_summary="${per_product_summary}\n• ${name}: ${crit}C, ${hi}H"
           fi
         done < products.txt
@@ -107,6 +111,8 @@ jobs:
         per_product: ${{ steps.get_findings.outputs.per_product_summary }}
         SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
       run: |
+        set -euo pipefail
+
         message="*:rocket-animated: Monthly Update on SecureFlow Scans:*
 
         :rotating-light-red: *Open Critical Findings*: $critical  
@@ -119,4 +125,4 @@ jobs:
         
         payload=$(jq -n --arg text "$message" '{text: $text}')
         echo $payload
-        curl -X POST -H "Content-type: application/json" --data "$payload" "${SLACK_WEBHOOK_URL}"
+        curl -sS --fail-with-body --retry 3 --retry-connrefused -X POST -H "Content-type: application/json" --data "$payload" "${SLACK_WEBHOOK_URL}"
